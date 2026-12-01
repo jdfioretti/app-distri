@@ -1,0 +1,103 @@
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Editar Cliente - App Distri</title>
+    <link
+      href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css"
+      rel="stylesheet"
+    />
+  </head>
+  <body class="bg-light">
+    <nav class="navbar navbar-dark bg-dark mb-4">
+      <div class="container">
+        <span class="navbar-brand mb-0 h1">App Distri - Editar Cliente</span>
+        <a href="/" class="btn btn-outline-light btn-sm">Volver a Clientes</a>
+      </div>
+    </nav>
+
+    <div class="container">
+      <div class="card shadow-sm">
+        <div class="card-header bg-warning">Editando: {{ cliente.nombre }}</div>
+        <div class="card-body">
+          <form
+            action="/editar_cliente/{{ cliente.id }}"
+            method="POST"
+            class="row g-3"
+          >
+            <div class="col-md-3">
+              <label class="form-label">Nombre o Comercio *</label>
+              <input
+                type="text"
+                name="nombre"
+                class="form-control"
+                value="{{ cliente.nombre }}"
+                required
+              />
+            </div>
+            <div class="col-md-2">
+              <label class="form-label">Rubro</label>
+              <input
+                type="text"
+                name="rubro"
+                class="form-control"
+                value="{{ cliente.rubro or '' }}"
+              />
+            </div>
+            <div class="col-md-2">
+              <label class="form-label">Localidad</label>
+              <input
+                type="text"
+                name="localidad"
+                class="form-control"
+                value="{{ cliente.localidad or '' }}"
+              />
+            </div>
+            <div class="col-md-2">
+              <label class="form-label">Teléfono</label>
+              <input
+                type="text"
+                name="telefono"
+                class="form-control"
+                value="{{ cliente.telefono or '' }}"
+              />
+            </div>
+            <div class="col-md-2">
+              <label class="form-label">Email</label>
+              <input
+                type="email"
+                name="email"
+                class="form-control"
+                value="{{ cliente.email or '' }}"
+              />
+            </div>
+            <div class="col-md-2">
+              <label class="form-label">Transporte</label>
+              <input
+                type="text"
+                name="transporte"
+                class="form-control"
+                value="{{ cliente.transporte or '' }}"
+              />
+            </div>
+            <div class="col-md-2">
+              <label class="form-label">Condición</label>
+              <select name="condicion_pago" class="form-select">
+                <option value="Contado" {% if cliente.condicion_pago == "Contado" %}selected{% endif %}>Contado</option>
+                <option value="15 días" {% if cliente.condicion_pago == "15 días" %}selected{% endif %}>15 días</option>
+                <option value="30 días" {% if cliente.condicion_pago == "30 días" %}selected{% endif %}>30 días</option>
+              </select>
+            </div>
+            <div class="col-12 d-flex gap-2">
+              <button type="submit" class="btn btn-primary">
+                Guardar Cambios
+              </button>
+              <a href="/" class="btn btn-secondary">Cancelar</a>
+            </div>
+          </form>
+        </div>
+      </div>
+    </div>
+  </body>
+</html>

@@ -1,0 +1,191 @@
+from flask import Flask, render_template, request, redirect, url_for
+from database import get_db_connection, init_db
+
+app = Flask(__name__)
+
+# Inicializa las tablas apenas arranca la aplicación
+init_db()
+
+
+@app.route("/agregar_cliente", methods=["POST"])
+def agregar_cliente():
+    nombre = request.form.get("nombre")
+    rubro = request.form.get("rubro")
+    localidad = request.form.get("localidad")
+    telefono = request.form.get("telefono")
+    email = request.form.get("email")
+    transporte = request.form.get("transporte")
+    condicion_pago = request.form.get("condicion_pago")
+
+    if nombre:
+        conn = get_db_connection()
+        conn.execute(
+            """
+            INSERT INTO clientes (nombre, rubro, localidad, telefono, email, transporte, condicion_pago)
+            VALUES (?, ?, ?, ?, ?, ?, ?)
+            """,
+            (nombre, rubro, localidad, telefono, email, transporte, condicion_pago),
+        )
+        conn.commit()
+        conn.close()
+
+    return redirect(url_for("index"))
+
+
+@app.route("/")
+def index():
+    conn = get_db_connection()
+    clientes = conn.execute("SELECT * FROM clientes ORDER BY id DESC").fetchall()
+    conn.close()
+    return render_template("index.html", clientes=clientes)
+
+
+@app.route("/productos")
+def productos():
+    conn = get_db_connection()
+    filas = conn.execute("SELECT * FROM productos ORDER BY id DESC").fetchall()
+    conn.close()
+
+    lista_productos = []
+    for p in filas:
+        costo = p["costo"] or 0.0
+        precio = p["precio_venta"] or 0.0
+        ganancia = precio - costo
+        margen = (ganancia / precio * 100) if precio > 0 else 0.0
+        lista_productos.append(
+            {
+                "id": p["id"],
+                "codigo": p["codigo"],
+                "nombre": p["nombre"],
+                "marca": p["marca"],
+                "proveedor": p["proveedor"],
+                "costo": costo,
+                "precio_venta": precio,
+                "stock": p["stock"],
+                "ganancia": ganancia,
+                "margen": margen,
+            }
+        )
+
+    return render_template("productos.html", productos=lista_productos)
+
+
+@app.route("/agregar_producto", methods=["POST"])
+def agregar_producto():
+    codigo = request.form.get("codigo") or None
+    nombre = request.form.get("nombre")
+    marca = request.form.get("marca")
+    proveedor = request.form.get("proveedor")
+    costo = float(request.form.get("costo") or 0)
+    precio_venta = float(request.form.get("precio_venta") or 0)
+    stock = int(request.form.get("stock") or 0)
+
+    if nombre:
+        conn = get_db_connection()
+        conn.execute(
+            """
+            INSERT INTO productos (codigo, nombre, marca, proveedor, costo, precio_venta, stock)
+            VALUES (?, ?, ?, ?, ?, ?, ?)
+            """,
+            (codigo, nombre, marca, proveedor, costo, precio_venta, stock),
+        )
+        conn.commit()
+        conn.close()
+
+    return redirect(url_for("productos"))
+
+
+@app.route("/editar_cliente/<int:id>", methods=["GET", "POST"])
+def editar_cliente(id):
+    conn = get_db_connection()
+    if request.method == "POST":
+        nombre = request.form.get("nombre")
+        rubro = request.form.get("rubro")
+        localidad = request.form.get("localidad")
+        telefono = request.form.get("telefono")
+        email = request.form.get("email")
+        transporte = request.form.get("transporte")
+        condicion_pago = request.form.get("condicion_pago")
+
+        if nombre:
+            conn.execute(
+                """
+                UPDATE clientes
+                SET nombre = ?, rubro = ?, localidad = ?, telefono = ?, email = ?, transporte = ?, condicion_pago = ?
+                WHERE id = ?
+                """,
+                (
+                    nombre,
+                    rubro,
+                    localidad,
+                    telefono,
+                    email,
+                    transporte,
+                    condicion_pago,
+                    id,
+                ),
+            )
+            conn.commit()
+        conn.close()
+        return redirect(url_for("index"))
+
+    cliente = conn.execute("SELECT * FROM clientes WHERE id = ?", (id,)).fetchone()
+    conn.close()
+    if not cliente:
+        return redirect(url_for("index"))
+    return render_template("editar_cliente.html", cliente=cliente)
+
+
+@app.route("/borrar_cliente/<int:id>", methods=["POST"])
+def borrar_cliente(id):
+    conn = get_db_connection()
+    conn.execute("DELETE FROM clientes WHERE id = ?", (id,))
+    conn.commit()
+    conn.close()
+    return redirect(url_for("index"))
+
+
+@app.route("/editar_producto/<int:id>", methods=["GET", "POST"])
+def editar_producto(id):
+    conn = get_db_connection()
+    if request.method == "POST":
+        codigo = request.form.get("codigo") or None
+        nombre = request.form.get("nombre")
+        marca = request.form.get("marca")
+        proveedor = request.form.get("proveedor")
+        costo = float(request.form.get("costo") or 0)
+        precio_venta = float(request.form.get("precio_venta") or 0)
+        stock = int(request.form.get("stock") or 0)
+
+        if nombre:
+            conn.execute(
+                """
+                UPDATE productos
+                SET codigo = ?, nombre = ?, marca = ?, proveedor = ?, costo = ?, precio_venta = ?, stock = ?
+                WHERE id = ?
+                """,
+                (codigo, nombre, marca, proveedor, costo, precio_venta, stock, id),
+            )
+            conn.commit()
+        conn.close()
+        return redirect(url_for("productos"))
+
+    producto = conn.execute("SELECT * FROM productos WHERE id = ?", (id,)).fetchone()
+    conn.close()
+    if not producto:
+        return redirect(url_for("productos"))
+    return render_template("editar_producto.html", producto=producto)
+
+
+@app.route("/borrar_producto/<int:id>", methods=["POST"])
+def borrar_producto(id):
+    conn = get_db_connection()
+    conn.execute("DELETE FROM productos WHERE id = ?", (id,))
+    conn.commit()
+    conn.close()
+    return redirect(url_for("productos"))
+
+
+if __name__ == "__main__":
+    # host='0.0.0.0' permite verlo incluso desde tu celular si estás en el mismo Wi-Fi
+    app.run(debug=True, host="0.0.0.0", port=5000)

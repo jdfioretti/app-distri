@@ -1,0 +1,218 @@
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Gestión Distribuidora</title>
+    <link
+      href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css"
+      rel="stylesheet"
+    />
+  </head>
+
+  <body class="bg-light">
+    <nav class="navbar navbar-dark bg-dark mb-4">
+      <div class="container">
+        <span class="navbar-brand mb-0 h1">App Distri - Clientes</span>
+        <a href="/productos" class="btn btn-outline-light btn-sm"
+          >Ir a Productos</a
+        >
+      </div>
+    </nav>
+
+    <div class="container">
+      <div class="card shadow-sm mb-4">
+        <div class="card-header bg-primary text-white">Nuevo Cliente</div>
+        <div class="card-body">
+          <div class="mb-3">
+            <input
+              type="text"
+              id="filtroTabla"
+              class="form-control"
+              placeholder="Buscar cliente por nombre, rubro, localidad, teléfono o email..."
+            />
+          </div>
+          <form action="/agregar_cliente" method="POST" class="row g-3">
+            <div class="col-md-3">
+              <input
+                type="text"
+                name="nombre"
+                class="form-control"
+                placeholder="Nombre o Comercio *"
+                required
+              />
+            </div>
+            <div class="col-md-2">
+              <input
+                type="text"
+                name="rubro"
+                class="form-control"
+                placeholder="Rubro (ej: Celulares)"
+              />
+            </div>
+            <div class="col-md-2">
+              <input
+                type="text"
+                name="localidad"
+                class="form-control"
+                placeholder="Localidad"
+              />
+            </div>
+            <div class="col-md-2">
+              <input
+                type="text"
+                name="telefono"
+                class="form-control"
+                placeholder="Teléfono / WhatsApp"
+              />
+            </div>
+            <div class="col-md-3">
+              <input
+                type="email"
+                name="email"
+                class="form-control"
+                placeholder="Email"
+              />
+            </div>
+            <div class="col-md-3">
+              <input
+                type="text"
+                name="transporte"
+                class="form-control"
+                placeholder="Transporte / Envío"
+              />
+            </div>
+            <div class="col-md-2">
+              <select name="condicion_pago" class="form-select">
+                <option value="Contado">Contado</option>
+                <option value="15 días">15 días</option>
+                <option value="30 días">30 días</option>
+              </select>
+            </div>
+            <div class="col-md-2">
+              <button type="submit" class="btn btn-success w-100">
+                Guardar Cliente
+              </button>
+            </div>
+          </form>
+        </div>
+      </div>
+
+      <div class="card shadow-sm">
+        <div class="card-header">
+          Clientes Registrados ({{ clientes|length }})
+        </div>
+        <div class="table-responsive">
+          <table class="table table-hover mb-0 align-middle">
+            <thead class="table-light">
+              <tr>
+                <th>ID</th>
+                <th>Nombre / Comercio</th>
+                <th>Rubro</th>
+                <th>Localidad</th>
+                <th>Teléfono</th>
+                <th>Email</th>
+                <th>Transporte</th>
+                <th>Condición</th>
+                <th>Acciones</th>
+              </tr>
+            </thead>
+            <tbody>
+              {% for c in clientes %}
+              <tr>
+                <td>{{ c.id }}</td>
+                <td><strong>{{ c.nombre }}</strong></td>
+                <td>{{ c.rubro }}</td>
+                <td>{{ c.localidad }}</td>
+                <td>{{ c.telefono }}</td>
+                <td>{{ c.email or "-" }}</td>
+                <td>{{ c.transporte or "-" }}</td>
+                <td>
+                  <span class="badge bg-secondary">{{ c.condicion_pago }}</span>
+                </td>
+                <td class="d-flex gap-1">
+                  <a
+                    href="/editar_cliente/{{ c.id }}"
+                    class="btn btn-warning btn-sm"
+                    >Editar</a
+                  >
+                  <form
+                    action="/borrar_cliente/{{ c.id }}"
+                    method="POST"
+                    onsubmit="return confirm('¿Borrar este cliente?');"
+                  >
+                    <button type="submit" class="btn btn-danger btn-sm">
+                      Borrar
+                    </button>
+                  </form>
+                </td>
+              </tr>
+              {% else %}
+              <tr>
+                <td colspan="9" class="text-center text-muted py-3">
+                  Todavía no hay clientes cargados.
+                </td>
+              </tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+    <script>
+      (function () {
+        const input = document.getElementById("filtroTabla");
+        const filas = document.querySelectorAll("tbody tr");
+        if (!input || !filas.length) return;
+
+        // Guarda el texto original de cada celda para restaurarlo limpio
+        filas.forEach((fila) => {
+          if (fila.querySelector("td[colspan]")) return;
+          fila.querySelectorAll("td").forEach((celda) => {
+            if (!celda.querySelector("a, button, form, .badge")) {
+              celda.dataset.originalHtml = celda.innerHTML;
+            }
+          });
+        });
+
+        function escaparRegex(str) {
+          return str.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+        }
+
+        input.addEventListener("input", function () {
+          const texto = this.value.trim();
+          const textoLower = texto.toLowerCase();
+
+          filas.forEach((fila) => {
+            if (fila.querySelector("td[colspan]")) return;
+
+            const celdasTexto = fila.querySelectorAll("td[data-original-html]");
+            celdasTexto.forEach((celda) => {
+              celda.innerHTML = celda.dataset.originalHtml;
+            });
+
+            if (!texto) {
+              fila.style.display = "";
+              return;
+            }
+
+            const coincide = fila.textContent
+              .toLowerCase()
+              .includes(textoLower);
+            fila.style.display = coincide ? "" : "none";
+
+            if (coincide) {
+              const regex = new RegExp(`(${escaparRegex(texto)})`, "gi");
+              celdasTexto.forEach((celda) => {
+                celda.innerHTML = celda.dataset.originalHtml.replace(
+                  regex,
+                  '<mark class="bg-warning px-1 rounded">$1</mark>',
+                );
+              });
+            }
+          });
+        });
+      })();
+    </script>
+  </body>
+</html>
