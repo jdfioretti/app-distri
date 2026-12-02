@@ -1,4 +1,4 @@
-from flask import Flask, render_template, request, redirect, url_for
+from flask import Flask, flash, render_template, request, redirect, url_for
 from database import get_db_connection, init_db
 
 app = Flask(__name__)
@@ -184,6 +184,93 @@ def borrar_producto(id):
     conn.commit()
     conn.close()
     return redirect(url_for("productos"))
+
+
+@app.route("/pedidos")
+def pedidos():
+    conn = get_db_connection()
+    cursor = conn.cursor()
+
+    clientes = cursor.execute("""
+        SELECT id, nombre, localidad, transporte, condicion_pago
+        FROM clientes
+        ORDER BY nombre ASC
+    """).fetchall()
+
+    productos = cursor.execute("""
+        SELECT id, codigo, nombre, marca, precio_venta, stock
+        FROM productos
+        ORDER BY nombre ASC
+    """).fetchall()
+
+    lista_pedidos = cursor.execute("""
+        SELECT p.id, p.fecha, p.estado, p.total, p.observaciones,
+        c.nombre AS cliente_nombre, c.localidad, c.transporte, c.condicion_pago
+        FROM pedidos p
+        JOIN clientes c ON p.cliente_id = c.id
+        ORDER BY p.id DESC
+    """).fetchall()
+
+    conn.close()
+    return render_template(
+        "pedidos.html",
+        clientes=clientes,
+        productos=productos,
+        pedidos=lista_pedidos,
+    )
+
+
+@app.route("/agregar_pedido", methods=["POST"])
+def agregar_pedido():
+    cliente_id = request.form.get("cliente_id")
+    observaciones = request.form.get("observaciones", "").strip()
+    producto_ids = request.form.getlist("producto_id[]")
+    cantidades = request.form.getlist("cantidad[]")
+    precios = request.form.getlist("precio_unitario[]")
+
+    if not cliente_id:
+        return redirect(url_for("pedidos"))
+
+    items = []
+    total = 0.0
+
+    for prod_id, cant, precio in zip(producto_ids, cantidades, precios):
+        if not prod_id or not cant or not precio:
+            continue
+        cant_int = int(cant)
+        precio_float = float(precio)
+        if cant_int > 0 and precio_float >= 0:
+            subtotal = round(cant_int * precio_float, 2)
+            total = round(total + subtotal, 2)
+            items.append((int(prod_id), cant_int, precio_float, subtotal))
+
+    if not items:
+        return redirect(url_for("pedidos"))
+
+    conn = get_db_connection()
+    cursor = conn.cursor()
+
+    cursor.execute(
+        """
+        INSERT INTO pedidos (cliente_id, estado, total, observaciones)
+        VALUES (?, 'Pendiente', ?, ?)
+    """,
+        (int(cliente_id), total, observaciones),
+    )
+    pedido_id = cursor.lastrowid
+
+    for prod_id, cant_int, precio_float, subtotal in items:
+        cursor.execute(
+            """
+            INSERT INTO pedido_detalle (pedido_id, producto_id, cantidad, precio_unitario, subtotal)
+            VALUES (?, ?, ?, ?, ?)
+        """,
+            (pedido_id, prod_id, cant_int, precio_float, subtotal),
+        )
+
+    conn.commit()
+    conn.close()
+    return redirect(url_for("pedidos"))
 
 
 if __name__ == "__main__":

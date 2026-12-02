@@ -1,0 +1,426 @@
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Pedidos - App Distri</title>
+    <link
+      href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css"
+      rel="stylesheet"
+    />
+    <style>
+      .sugerencias-box {
+        position: relative;
+      }
+      .sugerencias-lista {
+        position: absolute;
+        top: 100%;
+        left: 0;
+        right: 0;
+        z-index: 2000;
+        max-height: 220px;
+        overflow-y: auto;
+        display: none;
+      }
+      #tablaDetalle .table-responsive,
+      .table-responsive:has(.sugerencias-lista) {
+        overflow-y: visible;
+      }
+    </style>
+  </head>
+  <body class="bg-light">
+    <nav class="navbar navbar-dark bg-dark mb-4">
+      <div class="container">
+        <span class="navbar-brand mb-0 h1">App Distri - Pedidos</span>
+        <div class="d-flex gap-2">
+          <a href="/" class="btn btn-outline-light btn-sm">Clientes</a>
+          <a href="/productos" class="btn btn-outline-light btn-sm"
+            >Productos</a
+          >
+        </div>
+      </div>
+    </nav>
+
+    <div class="container">
+      <div class="card shadow-sm mb-4">
+        <div class="card-header bg-primary text-white">Nuevo Pedido</div>
+        <div class="card-body">
+          <form action="/agregar_pedido" method="POST" id="formPedido">
+            <div class="row g-3 mb-3">
+              <div class="col-md-5 sugerencias-box">
+                <label class="form-label">Cliente *</label>
+                <input
+                  type="text"
+                  id="inputBuscarCliente"
+                  class="form-control"
+                  placeholder="Escribí para buscar cliente..."
+                  autocomplete="off"
+                />
+                <input
+                  type="hidden"
+                  name="cliente_id"
+                  id="clienteIdHidden"
+                  required
+                />
+                <div
+                  id="listaClientes"
+                  class="list-group shadow sugerencias-lista"
+                ></div>
+              </div>
+              <div class="col-md-3">
+                <label class="form-label">Transporte</label>
+                <input
+                  type="text"
+                  id="infoTransporte"
+                  class="form-control"
+                  readonly
+                  placeholder="Se completa al elegir cliente"
+                />
+              </div>
+              <div class="col-md-2">
+                <label class="form-label">Condición</label>
+                <input
+                  type="text"
+                  id="infoCondicion"
+                  class="form-control"
+                  readonly
+                  placeholder="Condición"
+                />
+              </div>
+              <div class="col-md-2">
+                <label class="form-label">Observaciones</label>
+                <input
+                  type="text"
+                  name="observaciones"
+                  class="form-control"
+                  placeholder="Opcional"
+                />
+              </div>
+            </div>
+
+            <div class="table-responsive mb-3" style="overflow: visible;">
+              <table class="table table-bordered align-middle" id="tablaDetalle">
+                <thead class="table-light">
+                  <tr>
+                    <th style="width: 45%">Producto</th>
+                    <th style="width: 15%">Cantidad</th>
+                    <th style="width: 20%">Precio Unit.</th>
+                    <th style="width: 15%">Subtotal</th>
+                    <th style="width: 5%"></th>
+                  </tr>
+                </thead>
+                <tbody id="cuerpoDetalle">
+                  <tr class="fila-item">
+                    <td class="sugerencias-box">
+                      <input
+                        type="text"
+                        class="form-control input-buscar-producto"
+                        placeholder="Escribí para buscar producto..."
+                        autocomplete="off"
+                      />
+                      <input
+                        type="hidden"
+                        name="producto_id[]"
+                        class="producto-id-hidden"
+                        required
+                      />
+                      <div
+                        class="list-group shadow sugerencias-lista lista-productos"
+                      ></div>
+                    </td>
+                    <td>
+                      <input
+                        type="number"
+                        name="cantidad[]"
+                        class="form-control cantidad-input"
+                        min="1"
+                        value="1"
+                        required
+                      />
+                    </td>
+                    <td>
+                      <input
+                        type="number"
+                        step="0.01"
+                        min="0"
+                        name="precio_unitario[]"
+                        class="form-control precio-input"
+                        value="0.00"
+                        required
+                      />
+                    </td>
+                    <td class="subtotal-celda fw-semibold">$0.00</td>
+                    <td>
+                      <button
+                        type="button"
+                        class="btn btn-sm btn-outline-danger btn-quitar"
+                      >
+                        X
+                      </button>
+                    </td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+
+            <div class="d-flex justify-content-between align-items-center">
+              <button
+                type="button"
+                class="btn btn-outline-primary"
+                id="btnAgregarFila"
+              >
+                + Agregar producto
+              </button>
+              <div class="fs-5 fw-bold">
+                Total: $<span id="totalPedido">0.00</span>
+              </div>
+              <button type="submit" class="btn btn-success px-4">
+                Guardar Pedido
+              </button>
+            </div>
+          </form>
+        </div>
+      </div>
+
+      <div class="card shadow-sm">
+        <div class="card-header bg-dark text-white">Pedidos Cargados</div>
+        <div class="card-body">
+          <div class="table-responsive">
+            <table class="table table-striped align-middle">
+              <thead>
+                <tr>
+                  <th>#</th>
+                  <th>Fecha</th>
+                  <th>Cliente</th>
+                  <th>Transporte</th>
+                  <th>Condición</th>
+                  <th>Estado</th>
+                  <th>Total</th>
+                </tr>
+              </thead>
+              <tbody>
+                {% for ped in pedidos %}
+                <tr>
+                  <td>{{ ped.id }}</td>
+                  <td>{{ ped.fecha }}</td>
+                  <td>{{ ped.cliente_nombre }}</td>
+                  <td>{{ ped.transporte or '-' }}</td>
+                  <td>{{ ped.condicion_pago or '-' }}</td>
+                  <td>
+                    <span class="badge bg-warning text-dark"
+                      >{{ ped.estado }}</span
+                    >
+                  </td>
+                  <td class="fw-semibold">${{ "%.2f"|format(ped.total) }}</td>
+                </tr>
+                {% else %}
+                <tr>
+                  <td colspan="7" class="text-center text-muted">
+                    Todavía no hay pedidos cargados.
+                  </td>
+                </tr>
+                {% endfor %}
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <script>
+      const clientesData = [
+        {% for c in clientes %}
+        {
+          id: "{{ c.id }}",
+          label: "{{ c.nombre }}{% if c.localidad %} ({{ c.localidad }}){% endif %}",
+          transporte: "{{ c.transporte or 'Sin transporte' }}",
+          condicion: "{{ c.condicion_pago or 'Contado' }}"
+        },
+        {% endfor %}
+      ];
+
+      const productosData = [
+        {% for p in productos %}
+        {
+          id: "{{ p.id }}",
+          codigo: "{{ p.codigo or '' }}",
+          label: "{{ p.nombre }}{% if p.marca %} - {{ p.marca }}{% endif %}",
+          precio: {{ p.precio_venta or 0 }}
+        },
+        {% endfor %}
+      ];
+
+      const inputBuscarCliente = document.getElementById("inputBuscarCliente");
+      const clienteIdHidden = document.getElementById("clienteIdHidden");
+      const listaClientes = document.getElementById("listaClientes");
+      const infoTransporte = document.getElementById("infoTransporte");
+      const infoCondicion = document.getElementById("infoCondicion");
+
+      function renderClientes(filtro) {
+        const texto = filtro.toLowerCase().trim();
+        const matches = clientesData.filter((c) =>
+          c.label.toLowerCase().includes(texto)
+        );
+        listaClientes.innerHTML = "";
+
+        if (matches.length === 0) {
+          listaClientes.style.display = "none";
+          return;
+        }
+
+        matches.forEach((c) => {
+          const item = document.createElement("button");
+          item.type = "button";
+          item.className = "list-group-item list-group-item-action text-start";
+          item.textContent = c.label;
+          item.addEventListener("click", () => {
+            inputBuscarCliente.value = c.label;
+            clienteIdHidden.value = c.id;
+            infoTransporte.value = c.transporte;
+            infoCondicion.value = c.condicion;
+            listaClientes.style.display = "none";
+          });
+          listaClientes.appendChild(item);
+        });
+
+        listaClientes.style.display = "block";
+      }
+
+      inputBuscarCliente.addEventListener("input", () => {
+        clienteIdHidden.value = "";
+        infoTransporte.value = "";
+        infoCondicion.value = "";
+        renderClientes(inputBuscarCliente.value);
+      });
+
+      inputBuscarCliente.addEventListener("focus", () => {
+        renderClientes(inputBuscarCliente.value);
+      });
+
+      function recalcular() {
+        let total = 0;
+        document
+          .querySelectorAll("#cuerpoDetalle .fila-item")
+          .forEach((fila) => {
+            const cant =
+              parseFloat(fila.querySelector(".cantidad-input").value) || 0;
+            const precio =
+              parseFloat(fila.querySelector(".precio-input").value) || 0;
+            const sub = cant * precio;
+            fila.querySelector(".subtotal-celda").textContent =
+              "$" + sub.toFixed(2);
+            total += sub;
+          });
+        document.getElementById("totalPedido").textContent = total.toFixed(2);
+      }
+
+      function renderProductosFila(fila, filtro) {
+        const lista = fila.querySelector(".lista-productos");
+        const inputProd = fila.querySelector(".input-buscar-producto");
+        const hiddenProd = fila.querySelector(".producto-id-hidden");
+        const precioInput = fila.querySelector(".precio-input");
+        const texto = filtro.toLowerCase().trim();
+
+        const matches = productosData.filter(
+          (p) =>
+            p.label.toLowerCase().includes(texto) ||
+            p.codigo.toLowerCase().includes(texto)
+        );
+
+        lista.innerHTML = "";
+        if (matches.length === 0) {
+          lista.style.display = "none";
+          return;
+        }
+
+        matches.forEach((p) => {
+          const item = document.createElement("button");
+          item.type = "button";
+          item.className = "list-group-item list-group-item-action text-start";
+          const prefijoCod = p.codigo ? `[${p.codigo}] ` : "";
+          item.textContent = `${prefijoCod}${p.label} ($${Number(p.precio).toFixed(2)})`;
+          item.addEventListener("click", () => {
+            inputProd.value = `${prefijoCod}${p.label}`;
+            hiddenProd.value = p.id;
+            precioInput.value = Number(p.precio).toFixed(2);
+            lista.style.display = "none";
+            recalcular();
+          });
+          lista.appendChild(item);
+        });
+
+        lista.style.display = "block";
+      }
+
+      const cuerpoDetalle = document.getElementById("cuerpoDetalle");
+
+      cuerpoDetalle.addEventListener("input", (e) => {
+        if (e.target.classList.contains("input-buscar-producto")) {
+          const fila = e.target.closest(".fila-item");
+          fila.querySelector(".producto-id-hidden").value = "";
+          renderProductosFila(fila, e.target.value);
+        } else if (
+          e.target.classList.contains("cantidad-input") ||
+          e.target.classList.contains("precio-input")
+        ) {
+          recalcular();
+        }
+      });
+
+      cuerpoDetalle.addEventListener("focusin", (e) => {
+        if (e.target.classList.contains("input-buscar-producto")) {
+          const fila = e.target.closest(".fila-item");
+          renderProductosFila(fila, e.target.value);
+        }
+      });
+
+      document.getElementById("btnAgregarFila").addEventListener("click", () => {
+        const primera = cuerpoDetalle.querySelector(".fila-item");
+        const nueva = primera.cloneNode(true);
+        nueva.querySelector(".input-buscar-producto").value = "";
+        nueva.querySelector(".producto-id-hidden").value = "";
+        nueva.querySelector(".lista-productos").innerHTML = "";
+        nueva.querySelector(".lista-productos").style.display = "none";
+        nueva.querySelector(".cantidad-input").value = 1;
+        nueva.querySelector(".precio-input").value = "0.00";
+        nueva.querySelector(".subtotal-celda").textContent = "$0.00";
+        cuerpoDetalle.appendChild(nueva);
+      });
+
+      cuerpoDetalle.addEventListener("click", (e) => {
+        if (e.target.classList.contains("btn-quitar")) {
+          const filas = document.querySelectorAll("#cuerpoDetalle .fila-item");
+          if (filas.length > 1) {
+            e.target.closest(".fila-item").remove();
+            recalcular();
+          }
+        }
+      });
+
+      document.addEventListener("click", (e) => {
+        if (!e.target.closest(".sugerencias-box")) {
+          document.querySelectorAll(".sugerencias-lista").forEach((el) => {
+            el.style.display = "none";
+          });
+        }
+      });
+
+      document.getElementById("formPedido").addEventListener("submit", (e) => {
+        if (!clienteIdHidden.value) {
+          e.preventDefault();
+          alert("Seleccioná un cliente de la lista desplegable.");
+          inputBuscarCliente.focus();
+          return;
+        }
+        const hiddensProd = Array.from(
+          cuerpoDetalle.querySelectorAll(".producto-id-hidden")
+        );
+        const faltaProducto = hiddensProd.some((h) => !h.value);
+        if (faltaProducto) {
+          e.preventDefault();
+          alert("Elegí un producto válido de la lista en cada renglón.");
+        }
+      });
+    </script>
+  </body>
+</html>
