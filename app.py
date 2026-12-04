@@ -1,5 +1,6 @@
 from flask import Flask, flash, render_template, request, redirect, url_for
 from database import get_db_connection, init_db
+import sqlite3
 
 app = Flask(__name__)
 
@@ -265,6 +266,123 @@ def agregar_pedido():
             INSERT INTO pedido_detalle (pedido_id, producto_id, cantidad, precio_unitario, subtotal)
             VALUES (?, ?, ?, ?, ?)
         """,
+            (pedido_id, prod_id, cant_int, precio_float, subtotal),
+        )
+
+    conn.commit()
+    conn.close()
+    return redirect(url_for("pedidos"))
+
+@app.route("/pedidos/<int:pedido_id>/estado", methods=["POST"])
+def cambiar_estado_pedido(pedido_id):
+    nuevo_estado = request.form.get("estado", "").strip()
+    estados_validos = {"Pendiente", "Preparado", "Despachado", "Entregado", "Cancelado"}
+    if nuevo_estado in estados_validos:
+        conn = get_db_connection()
+        cursor = conn.cursor()
+        cursor.execute(
+            "UPDATE pedidos SET estado = ? WHERE id = ?",
+            (nuevo_estado, pedido_id),
+        )
+        conn.commit()
+        conn.close()
+    return redirect(url_for("pedidos"))
+
+
+@app.route("/pedidos/<int:pedido_id>/eliminar", methods=["POST"])
+def eliminar_pedido(pedido_id):
+    conn = get_db_connection()
+    cursor = conn.cursor()
+    cursor.execute("DELETE FROM pedido_detalle WHERE pedido_id = ?", (pedido_id,))
+    cursor.execute("DELETE FROM pedidos WHERE id = ?", (pedido_id,))
+    conn.commit()
+    conn.close()
+    return redirect(url_for("pedidos"))
+
+@app.route("/pedidos/<int:pedido_id>/editar", methods=["GET"])
+def editar_pedido(pedido_id):
+    conn = get_db_connection()
+    cursor = conn.cursor()
+
+    pedido = cursor.execute(
+        "SELECT * FROM pedidos WHERE id = ?", (pedido_id,)
+    ).fetchone()
+
+    if not pedido:
+        conn.close()
+        return redirect(url_for("pedidos"))
+
+    detalles = cursor.execute(
+        """
+        SELECT d.*, p.nombre AS producto_nombre, p.codigo AS producto_codigo, p.marca AS producto_marca
+        FROM pedido_detalle d
+        JOIN productos p ON d.producto_id = p.id
+        WHERE d.pedido_id = ?
+        ORDER BY d.id ASC
+        """,
+        (pedido_id,),
+    ).fetchall()
+
+    clientes = cursor.execute("SELECT * FROM clientes ORDER BY nombre").fetchall()
+    productos = cursor.execute("SELECT * FROM productos ORDER BY nombre").fetchall()
+    conn.close()
+
+    return render_template(
+        "editar_pedido.html",
+        pedido=pedido,
+        detalles=detalles,
+        clientes=clientes,
+        productos=productos,
+    )
+
+
+@app.route("/pedidos/<int:pedido_id>/editar", methods=["POST"])
+def guardar_edicion_pedido(pedido_id):
+    cliente_id = request.form.get("cliente_id")
+    observaciones = request.form.get("observaciones", "").strip()
+    producto_ids = request.form.getlist("producto_id[]")
+    cantidades = request.form.getlist("cantidad[]")
+    precios = request.form.getlist("precio_unitario[]")
+
+    if not cliente_id:
+        return redirect(url_for("editar_pedido", pedido_id=pedido_id))
+
+    items = []
+    total = 0.0
+
+    for prod_id, cant, precio in zip(producto_ids, cantidades, precios):
+        if not prod_id or not cant or not precio:
+            continue
+        cant_int = int(cant)
+        precio_float = float(precio)
+        if cant_int > 0 and precio_float >= 0:
+            subtotal = round(cant_int * precio_float, 2)
+            total = round(total + subtotal, 2)
+            items.append((int(prod_id), cant_int, precio_float, subtotal))
+
+    if not items:
+        return redirect(url_for("editar_pedido", pedido_id=pedido_id))
+
+    conn = get_db_connection()
+    cursor = conn.cursor()
+
+    cursor.execute(
+        """
+        UPDATE pedidos
+        SET cliente_id = ?, total = ?, observaciones = ?
+        WHERE id = ?
+        """,
+        (int(cliente_id), total, observaciones, pedido_id),
+    )
+
+    cursor.execute("DELETE FROM pedido_detalle WHERE pedido_id = ?", (pedido_id,))
+
+    for prod_id, cant_int, precio_float, subtotal in items:
+        cursor.execute(
+            """
+            INSERT INTO pedido_detalle (pedido_id, producto_id, cantidad, precio_unitario, subtotal)
+            VALUES (?, ?, ?, ?, ?)
+            """,
             (pedido_id, prod_id, cant_int, precio_float, subtotal),
         )
 

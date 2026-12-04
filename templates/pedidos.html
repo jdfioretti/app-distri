@@ -34,9 +34,7 @@
         <span class="navbar-brand mb-0 h1">App Distri - Pedidos</span>
         <div class="d-flex gap-2">
           <a href="/" class="btn btn-outline-light btn-sm">Clientes</a>
-          <a href="/productos" class="btn btn-outline-light btn-sm"
-            >Productos</a
-          >
+          <a href="/productos" class="btn btn-outline-light btn-sm">Productos</a>
         </div>
       </div>
     </nav>
@@ -196,6 +194,7 @@
                   <th>Condición</th>
                   <th>Estado</th>
                   <th>Total</th>
+                  <th>Acciones</th>
                 </tr>
               </thead>
               <tbody>
@@ -207,15 +206,47 @@
                   <td>{{ ped.transporte or '-' }}</td>
                   <td>{{ ped.condicion_pago or '-' }}</td>
                   <td>
-                    <span class="badge bg-warning text-dark"
-                      >{{ ped.estado }}</span
+                    <form
+                      action="{{ url_for('cambiar_estado_pedido', pedido_id=ped.id) }}"
+                      method="POST"
+                      class="d-inline"
                     >
+                      <select
+                        name="estado"
+                        class="form-select form-select-sm d-inline-block w-auto"
+                        onchange="this.form.submit()"
+                      >
+                        {% for est in ['Pendiente', 'Preparado', 'Despachado', 'Entregado', 'Cancelado'] %}
+                        <option value="{{ est }}" {% if ped.estado == est %}selected{% endif %}>
+                          {{ est }}
+                        </option>
+                        {% endfor %}
+                      </select>
+                    </form>
                   </td>
                   <td class="fw-semibold">${{ "%.2f"|format(ped.total) }}</td>
+                  <td>
+                    <a
+                      href="{{ url_for('editar_pedido', pedido_id=ped.id) }}"
+                      class="btn btn-sm btn-outline-primary me-1"
+                    >
+                      Editar
+                    </a>
+                    <form
+                      action="{{ url_for('eliminar_pedido', pedido_id=ped.id) }}"
+                      method="POST"
+                      class="d-inline"
+                      onsubmit="return confirm('¿Eliminar el pedido #{{ ped.id }}?');"
+                    >
+                      <button type="submit" class="btn btn-sm btn-outline-danger">
+                        Borrar
+                      </button>
+                    </form>
+                  </td>
                 </tr>
                 {% else %}
                 <tr>
-                  <td colspan="7" class="text-center text-muted">
+                  <td colspan="8" class="text-center text-muted">
                     Todavía no hay pedidos cargados.
                   </td>
                 </tr>
@@ -225,7 +256,6 @@
           </div>
         </div>
       </div>
-    </div>
 
     <script>
       const clientesData = [
