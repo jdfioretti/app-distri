@@ -92,6 +92,25 @@
                 <option value="30 días">30 días</option>
               </select>
             </div>
+            <div class="col-md-3">
+        <input
+      type="text"
+      class="form-control"
+      id="origen_bd"
+      name="origen_bd"
+      list="bases-sugeridas"
+      placeholder="Origen_BD: Redes, Billetera, Air..."
+    >
+    <datalist id="bases-sugeridas">
+      <option value="Red del interior"></option>
+      <option value="Red del Sol"></option>
+      <option value="Billetera Santa Fe"></option>
+      <option value="Blu"></option>
+      <option value="Retec"></option>
+      <option value="Air"></option>
+      <option value="Gruphogar"></option>
+    </datalist>
+  </div>
             <div class="col-md-2">
               <button type="submit" class="btn btn-success w-100">
                 Guardar Cliente
@@ -117,6 +136,7 @@
                 <th>Email</th>
                 <th>Transporte</th>
                 <th>Condición</th>
+                <th>Base / Origen</th>
                 <th>Acciones</th>
               </tr>
             </thead>
@@ -127,11 +147,41 @@
                 <td><strong>{{ c.nombre }}</strong></td>
                 <td>{{ c.rubro }}</td>
                 <td>{{ c.localidad }}</td>
-                <td>{{ c.telefono }}</td>
-                <td>{{ c.email or "-" }}</td>
+                <td>
+                  {% set wa_num = wa_numero(c.telefono) %}
+                  {% if wa_num %}
+                    <a
+                      href="https://wa.me/{{ wa_num }}?text={{ url_encode('Hola ' ~ c.nombre ~ ', te escribimos de App Distri.') }}"
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      class="text-decoration-none"
+                      title="Abrir WhatsApp"
+                    >
+                      {{ c.telefono }}
+                    </a>
+                  {% else %}
+                    {{ c.telefono or "-" }}
+                  {% endif %}
+                </td>
+                <td>
+                  {% if c.email %}
+                    <a
+                      href="mailto:{{ c.email }}?subject={{ url_encode('Consulta / Pedido - ' ~ c.nombre) }}"
+                      class="text-decoration-none"
+                      title="Enviar correo"
+                    >
+                      {{ c.email }}
+                    </a>
+                  {% else %}
+                    -
+                  {% endif %}
+                </td>
                 <td>{{ c.transporte or "-" }}</td>
                 <td>
                   <span class="badge bg-secondary">{{ c.condicion_pago }}</span>
+                </td>
+                <td>
+                  <span class="badge bg-info text-dark">{{ c.origen_bd or "-" }}</span>
                 </td>
                 <td class="d-flex gap-1">
                   <a

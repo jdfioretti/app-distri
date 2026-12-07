@@ -89,6 +89,27 @@
                 <option value="30 días" {% if cliente.condicion_pago == "30 días" %}selected{% endif %}>30 días</option>
               </select>
             </div>
+            <div class="col-md-3">
+  <label for="origen_bd" class="form-label">Base / Origen</label>
+  <input
+    type="text"
+    class="form-control"
+    id="origen_bd"
+    name="origen_bd"
+    list="bases-sugeridas"
+    value="{{ cliente.origen_bd or '' }}"
+    placeholder="Ej: Red del interior, Red del Sol, Blu..."
+  />
+  <datalist id="bases-sugeridas">
+    <option value="Red del interior"></option>
+    <option value="Red del Sol"></option>
+    <option value="Billetera Santa Fe"></option>
+    <option value="Blu"></option>
+    <option value="Retec"></option>
+    <option value="Air (Xiaomi)"></option>
+    <option value="Gruphogar"></option>
+  </datalist>
+</div>
             <div class="col-12 d-flex gap-2">
               <button type="submit" class="btn btn-primary">
                 Guardar Cambios

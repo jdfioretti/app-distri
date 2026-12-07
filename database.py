@@ -23,9 +23,16 @@ def init_db():
             telefono TEXT,
             email TEXT,
             transporte TEXT,
-            condicion_pago TEXT DEFAULT 'Contado'
+            condicion_pago TEXT DEFAULT 'Contado',
+            origen_bd TEXT
         )
     """)
+    
+    # Agrega origen_bd si la tabla ya existía sin esa columna
+    cursor.execute("PRAGMA table_info(clientes)")
+    columnas = [col[1] for col in cursor.fetchall()]
+    if "origen_bd" not in columnas:
+        cursor.execute("ALTER TABLE clientes ADD COLUMN origen_bd TEXT")
 
     # 2. Tabla de Productos
     cursor.execute("""

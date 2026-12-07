@@ -1,11 +1,35 @@
 from flask import Flask, flash, render_template, request, redirect, url_for
 from database import get_db_connection, init_db
 import sqlite3
+import re
+from urllib.parse import quote
 
 app = Flask(__name__)
 
 # Inicializa las tablas apenas arranca la aplicación
 init_db()
+
+def normalizar_whatsapp_ar(telefono):
+    if not telefono:
+        return ""
+    digitos = re.sub(r"\D", "", str(telefono))
+    if not digitos:
+        return ""
+    if digitos.startswith("549"):
+        return digitos
+    if digitos.startswith("54"):
+        return "549" + digitos[2:]
+    # Quita un 0 inicial si lo cargaron con 0
+    digitos = digitos.lstrip("0")
+    return "549" + digitos
+
+
+@app.context_processor
+def utilidades_plantilla():
+    return {
+        "wa_numero": normalizar_whatsapp_ar,
+        "url_encode": quote,
+    }
 
 
 @app.route("/agregar_cliente", methods=["POST"])
@@ -17,15 +41,18 @@ def agregar_cliente():
     email = request.form.get("email")
     transporte = request.form.get("transporte")
     condicion_pago = request.form.get("condicion_pago")
+    origen_bd = (request.form.get("origen_bd") or "").strip() or None
 
     if nombre:
         conn = get_db_connection()
         conn.execute(
             """
-            INSERT INTO clientes (nombre, rubro, localidad, telefono, email, transporte, condicion_pago)
-            VALUES (?, ?, ?, ?, ?, ?, ?)
+            INSERT INTO clientes (
+                nombre, rubro, localidad, telefono, email, transporte, condicion_pago, origen_bd
+            )
+            VALUES (?, ?, ?, ?, ?, ?, ?, ?)
             """,
-            (nombre, rubro, localidad, telefono, email, transporte, condicion_pago),
+            (nombre, rubro, localidad, telefono, email, transporte, condicion_pago, origen_bd),
         )
         conn.commit()
         conn.close()
@@ -100,19 +127,20 @@ def agregar_producto():
 def editar_cliente(id):
     conn = get_db_connection()
     if request.method == "POST":
-        nombre = request.form.get("nombre")
-        rubro = request.form.get("rubro")
-        localidad = request.form.get("localidad")
-        telefono = request.form.get("telefono")
-        email = request.form.get("email")
-        transporte = request.form.get("transporte")
-        condicion_pago = request.form.get("condicion_pago")
+        nombre = (request.form.get("nombre") or "").strip()
+        rubro = (request.form.get("rubro") or "").strip() or None
+        localidad = (request.form.get("localidad") or "").strip() or None
+        telefono = (request.form.get("telefono") or "").strip() or None
+        email = (request.form.get("email") or "").strip() or None
+        transporte = (request.form.get("transporte") or "").strip() or None
+        condicion_pago = (request.form.get("condicion_pago") or "").strip() or "Contado"
+        origen_bd = (request.form.get("origen_bd") or "").strip() or None
 
         if nombre:
             conn.execute(
                 """
                 UPDATE clientes
-                SET nombre = ?, rubro = ?, localidad = ?, telefono = ?, email = ?, transporte = ?, condicion_pago = ?
+                SET nombre = ?, rubro = ?, localidad = ?, telefono = ?, email = ?, transporte = ?, condicion_pago = ?, origen_bd = ?
                 WHERE id = ?
                 """,
                 (
@@ -123,6 +151,7 @@ def editar_cliente(id):
                     email,
                     transporte,
                     condicion_pago,
+                    origen_bd,
                     id,
                 ),
             )
