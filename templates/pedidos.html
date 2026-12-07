@@ -227,6 +227,13 @@
                   <td class="fw-semibold">${{ "%.2f"|format(ped.total) }}</td>
                   <td>
                     <a
+                      href="{{ url_for('etiqueta_pedido', pedido_id=ped.id) }}"
+                      target="_blank"
+                      class="btn btn-sm btn-outline-secondary me-1"
+                    >
+                      Etiqueta
+                    </a>
+                    <a
                       href="{{ url_for('editar_pedido', pedido_id=ped.id) }}"
                       class="btn btn-sm btn-outline-primary me-1"
                     >

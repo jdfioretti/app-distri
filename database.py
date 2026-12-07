@@ -19,6 +19,7 @@ def init_db():
             id INTEGER PRIMARY KEY AUTOINCREMENT,
             nombre TEXT NOT NULL,
             rubro TEXT,
+            domicilio TEXT,
             localidad TEXT,
             telefono TEXT,
             email TEXT,
@@ -33,6 +34,8 @@ def init_db():
     columnas = [col[1] for col in cursor.fetchall()]
     if "origen_bd" not in columnas:
         cursor.execute("ALTER TABLE clientes ADD COLUMN origen_bd TEXT")
+    if "domicilio" not in columnas:
+        cursor.execute("ALTER TABLE clientes ADD COLUMN domicilio TEXT")
 
     # 2. Tabla de Productos
     cursor.execute("""

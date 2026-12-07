@@ -122,6 +122,36 @@ def agregar_producto():
 
     return redirect(url_for("productos"))
 
+@app.route("/pedido/<int:pedido_id>/etiqueta")
+def etiqueta_pedido(pedido_id):
+    conn = get_db_connection()
+    pedido = conn.execute(
+        """
+        SELECT
+            p.id,
+            p.observaciones,
+            c.transporte AS transporte,
+            c.nombre AS cliente_nombre,
+            c.domicilio AS cliente_domicilio,
+            c.localidad AS cliente_localidad
+        FROM pedidos p
+        JOIN clientes c ON p.cliente_id = c.id
+        WHERE p.id = ?
+        """,
+        (pedido_id,),
+    ).fetchone()
+    conn.close()
+
+    if not pedido:
+        return redirect(url_for("pedidos"))
+
+    bultos = request.args.get("bultos", default=1, type=int) or 1
+    if bultos < 1:
+        bultos = 1
+    if bultos > 50:
+        bultos = 50
+
+    return render_template("etiqueta_pedido.html", pedido=pedido, bultos=bultos)
 
 @app.route("/editar_cliente/<int:id>", methods=["GET", "POST"])
 def editar_cliente(id):
@@ -129,6 +159,7 @@ def editar_cliente(id):
     if request.method == "POST":
         nombre = (request.form.get("nombre") or "").strip()
         rubro = (request.form.get("rubro") or "").strip() or None
+        domicilio = (request.form.get("domicilio") or "").strip() or None
         localidad = (request.form.get("localidad") or "").strip() or None
         telefono = (request.form.get("telefono") or "").strip() or None
         email = (request.form.get("email") or "").strip() or None
@@ -140,12 +171,13 @@ def editar_cliente(id):
             conn.execute(
                 """
                 UPDATE clientes
-                SET nombre = ?, rubro = ?, localidad = ?, telefono = ?, email = ?, transporte = ?, condicion_pago = ?, origen_bd = ?
+                SET nombre = ?, rubro = ?, domicilio = ?, localidad = ?, telefono = ?, email = ?, transporte = ?, condicion_pago = ?, origen_bd = ?
                 WHERE id = ?
                 """,
                 (
                     nombre,
                     rubro,
+                    domicilio,
                     localidad,
                     telefono,
                     email,
